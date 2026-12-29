@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' nekodesk:; script-src 'self' nekodesk: 'unsafe-inline'; style-src 'self' nekodesk: 'unsafe-inline'; img-src 'self' nekodesk: data: blob:;" />
+  <title></title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="cat-canvas"></canvas>
+
+  <!-- F9 FPS & Click-Through Debug HUD -->
+  <div id="hud">
+    <div class="hud-title">NEKODESK DESKTOP [F9]</div>
+    <div id="hud-body">Memuat...</div>
+  </div>
+
+  <!-- Right-click mini menu on cat -->
+  <div id="cat-menu">
+    <button data-action="pet">💛 Elus Kucing</button>
+    <button data-action="fish">🐟 Beri Makan Ikan</button>
+    <button data-action="sleep">💤 Tidur / Bangun</button>
+    <button data-action="call">📣 Panggil ke Cursor</button>
+    <div class="menu-sep"></div>
+
+    <div class="menu-size">
+      <div class="menu-size-head">
+        <span>📏 Ukuran</span>
+        <b id="menu-size-val">100%</b>
+      </div>
+      <div class="menu-size-row">
+        <button class="step-btn" id="btn-size-down" title="Perkecil">−</button>
+        <input type="range" id="menu-size-range" min="0.35" max="1.8" step="0.05" value="1.0" />
+        <button class="step-btn" id="btn-size-up" title="Perbesar">+</button>
+      </div>
+    </div>
+
+    <div class="menu-group">
+      <div class="menu-group-label">✨ Kualitas Bulu</div>
+      <div class="pill-row" id="menu-quality">
+        <button class="pill" data-quality="auto">Auto</button>
+        <button class="pill" data-quality="high">Tinggi</button>
+        <button class="pill" data-quality="medium">Sedang</button>
+        <button class="pill" data-quality="low">Rendah</button>
+      </div>
+    </div>
+
+    <div class="menu-group">
+      <div class="menu-group-label">⚡ Kecepatan</div>
+      <div class="pill-row" id="menu-speed">
+        <button class="pill" data-speed="0.75">Santai</button>
+        <button class="pill" data-speed="1.0">Normal</button>
+        <button class="pill" data-speed="1.35">Lincah</button>
+      </div>
+    </div>
+
+    <div class="menu-sep"></div>
+    <div class="menu-colors" id="menu-colors">
+      <button class="swatch" data-color="black" title="Hitam" style="background:#1c1d24"></button>
+      <button class="swatch" data-color="orange" title="Oranye" style="background:#e07b2a"></button>
+      <button class="swatch" data-color="white" title="Putih" style="background:#f2f3f7"></button>
+      <button class="swatch" data-color="gray" title="Abu" style="background:#6e7787"></button>
+      <button class="swatch" data-color="calico" title="Calico" style="background:conic-gradient(#f5efe6 0deg 140deg, #de7022 140deg 250deg, #22242c 250deg 360deg)"></button>
+    </div>
+    <div class="menu-sep"></div>
+    <button data-action="sound" id="menu-sound">🔇 Suara: Mati</button>
+    <button data-action="hud">📊 Toggle HUD (F9)</button>
+    <button data-action="quit" class="danger">❌ Keluar NekoDesk</button>
+  </div>
+
+  <script type="module" src="./renderer.js"></script>
+</body>
+</html>

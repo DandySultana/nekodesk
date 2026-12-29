@@ -1,0 +1,115 @@
+# RANCANGAN LENGKAP — Kucing 3D Mengikuti Cursor (Desktop Pet)
+
+Referensi: reel @defrihabiebi (28 Des 2026) — kucing hitam 3D "Mochi" di laptop,
+model Blender, ~60 FPS, gesture: block = mendorong, unblock = menarik,
+scroll = lari, animasi duduk/tidur/mendorong. Rancangan ini versi orisinal kita.
+
+## 1. Konsep
+Aplikasi desktop pet: jendela transparan fullscreen, selalu di atas (always-on-top),
+klik tembus (click-through) kecuali saat kucing disentuh. Kucing 3D hidup di layar:
+mengikuti cursor, berlari mengejar, duduk, tidur, mendorong jendela/tepi layar,
+bereaksi terhadap klik, scroll, dan gerakan mouse cepat.
+
+Dua jalur rilis:
+- Jalur A (cepat, bukti konsep): versi web satu file HTML — kucing mengikuti cursor
+  di dalam halaman, bisa langsung dimainkan/dibagikan.
+- Jalur B (seperti video): aplikasi desktop Windows/Mac — overlay transparan di atas
+  semua aplikasi. Teknologi: Electron atau Tauri + Three.js.
+
+## 2. Arsitektur
+- Renderer: Three.js WebGL, canvas transparan (alpha), 60 FPS, pixel ratio dibatasi.
+- Shell desktop (Jalur B): Electron/Tauri, window frameless + transparent +
+  alwaysOnTop + setIgnoreMouseEvents(true, {forward:true}) untuk click-through;
+  matikan click-through hanya saat pointer di atas kucing (hit-test bounding circle).
+- Input global: posisi cursor global dari OS (Electron screen.getCursorScreenPoint),
+  event scroll/klik global via hook (uiohook-napi) atau forward dari window.
+- State machine perilaku (FSM) + animation blending (crossfade antar klip).
+- Fisika ringan custom: posisi, kecepatan, akselerasi, steering (seek/arrive),
+  gravitasi untuk lompat/jatuh, tabrakan tepi layar & taskbar.
+
+## 3. Model kucing 3D
+Opsi 1 — Blender (seperti video): sculpt/model low-poly halus, rig tulang,
+texture PBR, export GLB dengan klip animasi. Bulu strand 262 ribu helai di video
+itu untuk render Blender; untuk real-time pakai shell fur / fin fur shader atau
+tekstur bulu + normal map agar 60 FPS.
+Opsi 2 — Prosedural di kode (tanpa Blender): badan/kepala/telinga/ekor/kaki dari
+primitif membulat + shader bulu shell, animasi prosedural (kaki melangkah, ekor
+bergelombang, telinga bergerak). Lebih ringan, bisa dibuat sekarang, gaya stylized.
+Rekomendasi: mulai Opsi 2 untuk bukti konsep, ganti GLB Blender belakangan
+tanpa mengubah sistem perilaku.
+
+Bagian model: badan, kepala (mata berkedip, pupil mengikuti cursor, hidung,
+kumis), telinga (bergerak), 4 kaki + cakar, ekor bersegmen (fisika pegas),
+bulu shell, bayangan lembut di bawah (blob shadow).
+
+## 4. Animasi (klip / prosedural)
+- Idle: napas, kedip, telinga sesekali, ekor ujung bergerak.
+- Jalan & lari: siklus kaki, badan memantul, kepala stabil, ekor mengalir;
+  kecepatan animasi mengikuti kecepatan gerak.
+- Duduk: transisi, ekor melingkari badan, sesekali menjilat kaki.
+- Tidur: berbaring, napas lambat, "Zzz" melayang, bangun saat cursor dekat/klik.
+- Mendorong (push): dua kaki depan menempel "dinding"/tepi, badan condong.
+- Menarik (pull): cakar mengait, badan mundur.
+- Lompat & jatuh: crouch, meluncur, mendarat squash-stretch.
+- Kaget: lompat kecil + bulu mengembang saat klik keras/gerakan tiba-tiba.
+- Mengejar cursor: mode lari + lompat menangkap (pounce) saat dekat.
+- Kepala & mata selalu menatap cursor (look-at) saat diam/duduk.
+
+## 5. Perilaku & gesture (seperti video + pengembangan)
+- Cursor bergerak jauh: kucing lari mengejar, berhenti jarak aman (arrive),
+  duduk menatap cursor.
+- Cursor diam lama: bosan → duduk → tidur; cursor bergerak → bangun.
+- Block (cursor menahan jalan / kucing menabrak tepi/jendela): animasi mendorong.
+- Unblock: animasi menarik lalu bebas berlari.
+- Scroll: kucing lari searah/berputar mengikuti arah scroll; scroll cepat = zoomies.
+- Klik di dekat kucing: kucing melompat menangkap titik klik (pounce).
+- Klik di atas kucing: elus — mata menyipit, mendengkur (suara opsional), hati melayang.
+- Drag kucing: terangkat, kaki menggantung, dilepas jatuh + mendarat.
+- Gerakan mouse sangat cepat bolak-balik: mode zoomies lari memutar.
+- Tepi layar/taskbar: berjalan di atas taskbar, memanjat tepi, jatuh ke bawah.
+- Idle lama di malam hari: tidur lebih cepat; pagi: meregang.
+
+## 6. Rendering & performa (target 60 FPS)
+- Satu kucing: < 50 ribu tris, < 30 draw call, tekstur ≤1024.
+- Bulu: shell 8–16 lapis tier tinggi, 0–4 tier rendah; atau fin cards.
+- Bayangan: blob shadow tekstur, tanpa shadow map.
+- Antialias MSAA ringan, tone mapping lembut, cahaya 2 arah + ambient.
+- Tier kualitas Auto/Rendah/Sedang/Tinggi + overlay FPS (F9) seperti game kita.
+- Pause render saat layar terkunci / kucing tidur lama (hemat baterai),
+  bangun oleh input. Batasi FPS 30 saat idle bila perlu.
+
+## 7. UI & pengaturan
+- Tray icon: panggil kucing, tidur/bangun, ukuran kucing, warna bulu
+  (hitam/oranye/putih/abu/calico), kecepatan, suara on/off, keluar.
+- Klik kanan kucing: menu kecil (elus, beri makan ikan, tidur, pengaturan).
+- Ikan/makanan: jatuhkan ikan, kucing datang makan, hati + suara.
+- Pengaturan disimpan lokal; autostart opsional.
+
+## 8. Suara (opsional, prosedural)
+Meong pendek, dengkuran, langkah kaki lembut, bunyi mendarat — WebAudio
+prosedural, volume kecil, mute default di tray.
+
+## 9. Tahapan pengerjaan
+1. Bukti konsep web: kucing prosedural mengikuti cursor + FSM dasar
+   (idle/jalan/lari/duduk/tidur/pounce) satu file HTML.
+2. Gesture lengkap: push/pull/scroll/zoomies/drag/elus + look-at mata-kepala.
+3. Polish visual: bulu shell, warna varian, bayangan, partikel hati/Zzz.
+4. Shell desktop Electron/Tauri: overlay transparan click-through,
+   cursor global, tray, autostart, installer Windows/Mac.
+5. Model GLB Blender (opsional menggantikan prosedural) + klip animasi.
+6. QA: FPS di laptop kentang, click-through tidak mengganggu aplikasi lain,
+   multi-monitor, DPI scaling, tidur/bangun, baterai.
+
+## 10. Risiko & catatan
+- Click-through + always-on-top beda perilaku Windows vs Mac; uji keduanya.
+- Hook input global butuh izin aksesibilitas di Mac.
+- Bulu strand penuh tidak real-time; shell fur adalah aproksimasinya.
+- Jangan menyalin model/nama "Mochi" kreator; buat kucing orisinal kita.
+
+## 11. Prompt master (untuk membangun)
+"Bangun desktop pet kucing 3D mengikuti cursor: overlay transparan click-through
+always-on-top (Electron/Tauri) + Three.js 60 FPS; kucing stylized chunky bulu
+shell, mata/kepala menatap cursor; FSM idle/jalan/lari/duduk/tidur/push/pull/
+pounce/zoomies/drag/elus; gesture block=mendorong, unblock=menarik, scroll=lari;
+steering arrive, gravitasi, tepi layar/taskbar; tray menu ukuran/warna/suara;
+tier kualitas + F9; audit FPS dan click-through sebelum dinyatakan selesai."
